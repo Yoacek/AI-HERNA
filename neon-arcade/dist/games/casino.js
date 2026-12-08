@@ -89,7 +89,7 @@
         label(ctx,"EVROPSKÁ RULETA",435,68,22,gold,"center");
         label(ctx,result===null?"Příští výsledek":String(result),435,116,result===null?14:34,white,"center");
         label(ctx,"ČÍSLO 35:1   ·   TUCET 2:1",435,170,13,"#b7dfc3","center");
-        circ(ctx,CX,CY,R+12,"#4c323f");circ(ctx,CX,CY,R+8,"#a97656");circ(ctx,CX,CY,R+2,"#211a2c");
+        for(const [radius,color] of [[131,"#352032"],[129,"#bc9169"],[127,"#694437"],[125,"#e7c68e"],[123,"#49343b"],[116,"#bb976d"]])circ(ctx,CX,CY,radius,color);
         wheel.forEach((v,i)=>{
           const a=start+angle+i*units,r1=a-units*.5,r2=a+units*.5;
           const winner=result===v&&blink>0&&Math.sin(t*17)>0;
@@ -99,10 +99,16 @@
           label(ctx,String(v),CX+Math.cos(a)*101,CY+Math.sin(a)*101,9,winner?"#211728":white,"center");
         });
         circ(ctx,CX,CY,76,"#3a273a");circ(ctx,CX,CY,58,"#79514d");circ(ctx,CX,CY,47,"#41303c");
-        circ(ctx,CX,CY,23,"#b1815b");circ(ctx,CX,CY,9,gold);
+        for(let i=0;i<4;i++){
+          const a=angle+i*tau/4,x=CX+Math.cos(a)*38,y=CY+Math.sin(a)*38;
+          line(ctx,CX,CY,x,y,"#dbaf71",4);circ(ctx,x,y,5,"#f1cb8d");circ(ctx,x-1,y-2,2,"#fff4c9");
+        }
+        circ(ctx,CX,CY,18,"#b1815b");circ(ctx,CX,CY,9,gold);
         if(spin||result!==null) {
-          const r=spin?127-39*clamp((spin.t/spin.duration-.56)/.44,0,1):88;
-          circ(ctx,CX+Math.cos(ballAngle)*r,CY+Math.sin(ballAngle)*r,5,white);
+          const drop=spin?clamp((spin.t/spin.duration-.54)/.38,0,1):1;
+          const radius=120-33*drop*drop*(3-2*drop);
+          const x=CX+Math.cos(ballAngle)*radius,y=CY+Math.sin(ballAngle)*radius;
+          circ(ctx,x+1,y+1,4,"#362734");circ(ctx,x,y,3.8,"#ebd9b8");circ(ctx,x-1,y-1,1.8,"#fffbed");
         }
         for(const f of fields) {
           const winner=result!==null&&f.match(result)&&blink>0&&Math.sin(t*17)>0;
@@ -182,7 +188,7 @@
         for(let r=0;r<steps;r++)for(let i=0;i<=r;i++){
           const x=pegX(r,i),y=pegY(r),f=flashes.has(r+":"+i);
           circ(ctx,x,y,f?12:7,f?"#cfb0ff64":"#4d366a");
-          circ(ctx,x,y,f?6:3,f?white:"#b18bdf");
+          circ(ctx,x,y+2,5,"#302340");circ(ctx,x,y,4,f?white:"#b7a3cc");rect(ctx,x-2,y-2,2,2,"#fff3da");
         }
         bins.forEach((v,i)=>{
           const x=pegX(steps,i);
@@ -305,7 +311,16 @@
       }
       const cName=c.suit==="♥"||c.suit==="♦"?"#b73055":"#292036";
       label(ctx,c.rank,x+5,y+9,w*.25,cName);
-      label(ctx,c.suit,x+w*.53,y+h*.53,w*.78,cName,"center");
+      const count=Number(c.rank);
+      if(count>=2&&count<=10){
+        const pairs=Math.floor(count/2);
+        for(let i=0;i<pairs;i++)for(const side of [.32,.68])
+          label(ctx,c.suit,x+w*side,y+h*(pairs===1?.5:.23+.54*i/(pairs-1)),w*.24,cName,"center");
+        if(count%2)label(ctx,c.suit,x+w*.5,y+h*.5,w*.22,cName,"center");
+      } else {
+        ctx.strokeStyle="#caae87";ctx.strokeRect(x+w*.16,y+h*.2,w*.68,h*.6);
+        label(ctx,c.suit,x+w*.5,y+h*.5,w*.65,cName,"center");
+      }
       label(ctx,c.rank,x+w-5,y+h-9,w*.22,cName,"right");
     }
     status();controls();
@@ -427,7 +442,11 @@
         rect(ctx,95,29,435,390,"#3d294f");
         rect(ctx,101,35,423,376,"#674371");
         rect(ctx,109,42,407,362,"#2e203c");
-        rect(ctx,120,56,384,116,"#1a1428");
+        for(let j=0;j<21;j++){
+            const x=116+j*19,litBulb=(j+Math.floor(t*5))%5<2;
+            for(const y of [46,396]){circ(ctx,x,y,3,"#a57470");circ(ctx,x,y-1,2,litBulb?"#fff1b1":"#d99e69");}
+          }
+          rect(ctx,120,56,384,116,"#1a1428");
         label(ctx,"VÝHERNÍ AUTOMAT",312,75,18,gold,"center");
         for(let i=0;i<6;i++) {
           const x=151+i*64;

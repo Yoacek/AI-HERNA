@@ -11,7 +11,10 @@
   const wallet={...initial,...saved};
   const snd=new Sound(wallet.sound), keys=new Set();
   const hallCanvas=by("hall"), gameCanvas=by("game"), ctx=gameCanvas.getContext("2d");
-  const panel=by("panel"), play=by("play");
+  const panel=by("panel"), play=by("play"), catalog=by("catalog");
+  const menuButtons=[...document.querySelectorAll(".menu button")];
+  const portrait=matchMedia("(orientation: portrait)");
+  let fullscreenTried=false;
   ctx.imageSmoothingEnabled=false;
   let session=null, filter="all", highlighted=null, toastTimer, lastTime=performance.now(), hallFrame=0;
 
@@ -20,7 +23,7 @@
   }
   function updateWallet() {
     by("tokens").textContent=number.format(wallet.tokens);
-    by("total-score").textContent=number.format(wallet.score);
+    by("total-score").textContent=String(wallet.score).padStart(6,"0");
     persist();
   }
   function spend(amount) {
@@ -89,10 +92,37 @@
     persist();
   }
   function setCrt() {
-    for(const s of [by("hall-screen"),by("game-screen")]) s.classList.toggle("crt",wallet.crt);
-    by("crt").setAttribute("aria-pressed",wallet.crt);
-    by("crt").setAttribute("aria-label",wallet.crt?"CRT efekt zapnutý":"CRT efekt vypnutý");
+    for(const s of [by("console"),by("game-screen")]) s.classList.toggle("crt",wallet.crt);
+    for(const el of [by("crt"),by("game-crt")]) {
+      el.setAttribute("aria-pressed",wallet.crt);
+      el.setAttribute("aria-label",wallet.crt?"Vypnout CRT efekt":"Zapnout CRT efekt");
+    }
     persist();
+  }
+  function syncFullscreen() {
+    for(const el of document.querySelectorAll("[data-fullscreen]")) {
+      el.hidden=!document.fullscreenEnabled;
+      el.setAttribute("aria-pressed",!!document.fullscreenElement);
+      el.title=document.fullscreenElement?"Ukončit celou obrazovku":"Celá obrazovka";
+      el.setAttribute("aria-label",el.title);
+    }
+  }
+  function enterFullscreen() {
+    if(!fullscreenTried&&document.fullscreenEnabled&&!document.fullscreenElement) {
+      fullscreenTried=true;
+      document.documentElement.requestFullscreen().catch(()=>{});
+    }
+  }
+  function setView(view) {
+    keys.clear();
+    document.body.dataset.view=view;
+    by("title-screen").hidden=view!=="title";
+    by("hall-screen").hidden=by("hall-foot").hidden=view!=="hall";
+    if(view==="hall") hallCanvas.focus({preventScroll:true});
+    else menuButtons[0].focus({preventScroll:true});
+  }
+  function chooseMenu(el) {
+    menuButtons.forEach(b=>b.classList.toggle("chosen",b===el));
   }
   function renderCatalog() {
     const filters=by("filters"),list=by("machine-list");
@@ -217,16 +247,32 @@
     }
     by("game-hint").before(row);
   }
+  function sizeGame() {
+    const narrow=session?.g.id==="blocks"&&portrait.matches;
+    const width=narrow?400:640;
+    if(gameCanvas.width!==width) gameCanvas.width=width;
+    ctx.setTransform(1,0,0,1,narrow?-133:0,0);
+    ctx.imageSmoothingEnabled=false;
+    gameCanvas.style.setProperty("--ratio",width/480);
+  }
+  portrait.addEventListener("change",sizeGame);
   function start(g,config) {
     if(!engines[g.id]) return;
     snd.unlock();
     if(!spend(g.cost)) { refill();spend(g.cost); }
     if(!g.cost&&wallet.tokens<1) refill();
+    enterFullscreen();
     if(panel.open) panel.close();
+    if(catalog.open) catalog.close();
+    setView("hall");
     snd.play(g.cost?"coin":"start");
     keys.clear();
     const round={g,done:false,score:0,engine:null,status:""};
     session=round;
+    sizeGame();
+    play.style.setProperty("--cabinet",g.color);
+    const badge=by("cabinet-icon").getContext("2d");
+    badge.clearRect(0,0,24,24);pixel(badge,g.id,4,4,2,g.color);
     const status=by("game-status");
     status.replaceChildren();
     by("game-actions").replaceChildren();
@@ -257,7 +303,7 @@
       status(...parts) {
         const value=parts.filter(Boolean).join("   ·   ");
         if(round.status===value) return;
-        round.status=value;status.textContent=value;
+        round.status=value;status.replaceChildren(...parts.filter(Boolean).map(part=>node("span",null,part)));
       },
       actions(all) {
         const container=by("game-actions");
@@ -302,7 +348,7 @@
     keys.add(code);
     if(session?.engine) {
       if(!session.done) session.engine.key?.(code,repeat);
-    } else if(!panel.open&&!repeat&&(code==="KeyE"||code==="Space")&&(!target||target===hallCanvas||target===document.body)) {
+    } else if(document.body.dataset.view==="hall"&&!catalog.open&&!panel.open&&!repeat&&(code==="KeyE"||code==="Space")&&(!target||target===hallCanvas||target===document.body)) {
       selectGame(hall.near());
     }
   }
@@ -313,12 +359,26 @@
   const nav=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","KeyW","KeyA","KeyS","KeyD","KeyE","KeyX","KeyZ"]);
   document.addEventListener("keydown",e=>{
     if(e.code==="Escape"&&play.open) { e.preventDefault();leave();return; }
+    if(e.code==="Escape"&&(panel.open||catalog.open)) {
+      e.preventDefault();(panel.open?panel:catalog).close();return;
+    }
     if(panel.open&&e.code==="KeyE"&&!e.repeat&&panel.dataset.machine) {
       e.preventDefault();
       panel.querySelector(".primary")?.click();
       return;
     }
-    if(panel.open||e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLSelectElement) return;
+    if(panel.open||catalog.open||e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLSelectElement) return;
+    if(document.body.dataset.view==="title") {
+      if(["ArrowDown","ArrowUp","KeyW","KeyS"].includes(e.code)) {
+        e.preventDefault();
+        const index=menuButtons.findIndex(b=>b.classList.contains("chosen"));
+        menuButtons[(index+(["ArrowUp","KeyW"].includes(e.code)?-1:1)+menuButtons.length)%menuButtons.length].focus();
+      } else if(e.code==="Enter"&&!(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault();menuButtons.find(b=>b.classList.contains("chosen")).click();
+      }
+      return;
+    }
+    if(!session&&e.code==="Escape"){e.preventDefault();setView("title");return;}
     if(e.target instanceof HTMLButtonElement&&(e.code==="Space"||e.code==="Enter")) return;
     if(nav.has(e.code)) e.preventDefault();
     snd.unlock();
@@ -327,7 +387,12 @@
   document.addEventListener("keyup",e=>release(e.code));
   window.addEventListener("blur",()=>{Array.from(keys).forEach(release);session?.engine?.cancelPointer?.();});
   play.addEventListener("cancel",e=>{e.preventDefault();leave();});
-  panel.addEventListener("close",()=>{keys.clear();if(!play.open)hallCanvas.focus({preventScroll:true});});
+  function restoreHallFocus() {
+    keys.clear();
+    if(!play.open&&!panel.open&&!catalog.open&&document.body.dataset.view==="hall") hallCanvas.focus({preventScroll:true});
+  }
+  panel.addEventListener("close",restoreHallFocus);
+  catalog.addEventListener("close",restoreHallFocus);
   function position(canvas,e) {
     const b=canvas.getBoundingClientRect();
     return {x:clamp((e.clientX-b.left)*canvas.width/b.width,0,canvas.width),y:clamp((e.clientY-b.top)*canvas.height/b.height,0,canvas.height),button:e.button};
@@ -356,19 +421,39 @@
   for(const id of ["sound","game-sound"]) by(id).addEventListener("click",()=>{
     wallet.sound=!wallet.sound;setSound();snd.unlock();snd.play("tick");
     if(session)gameCanvas.focus({preventScroll:true});
+    else if(document.body.dataset.view==="hall")hallCanvas.focus({preventScroll:true});
   });
-  by("crt").addEventListener("click",()=>{wallet.crt=!wallet.crt;setCrt();});
+  for(const id of ["crt","game-crt"]) by(id).addEventListener("click",()=>{
+    wallet.crt=!wallet.crt;setCrt();
+    if(session)gameCanvas.focus();else if(document.body.dataset.view==="hall")hallCanvas.focus();
+  });
+  for(const el of document.querySelectorAll("[data-fullscreen]")) el.addEventListener("click",async()=>{
+    fullscreenTried=true;
+    try {
+      if(document.fullscreenElement)await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {notify("Prohlížeč nepovolil přechod na celou obrazovku.");}
+    if(session)gameCanvas.focus();else if(document.body.dataset.view==="hall")hallCanvas.focus();
+  });
+  document.addEventListener("fullscreenchange",syncFullscreen);
+  syncFullscreen();
+  menuButtons.forEach(b=>{
+    b.addEventListener("focus",()=>chooseMenu(b));
+    b.addEventListener("pointerenter",()=>chooseMenu(b));
+  });
+  by("enter-hall").addEventListener("click",()=>{snd.unlock();snd.play("start");enterFullscreen();setView("hall");});
+  by("to-title").addEventListener("click",()=>setView("title"));
+  for(const el of document.querySelectorAll("[data-catalog]")) el.addEventListener("click",()=>{
+    keys.clear();catalog.showModal();
+  });
   by("help").addEventListener("click",showHelp);
   by("records").addEventListener("click",records);
   by("exchange").addEventListener("click",()=>{snd.unlock();exchange();});
   by("back-game").addEventListener("click",leave);
-  panel.querySelector("[data-close]").addEventListener("click",()=>panel.close());
-  for(const canvas of document.querySelectorAll("[data-icon]")) pixel(canvas.getContext("2d"),canvas.dataset.icon,4,4,2,"#51f8d7");
-  for(const z of zones) {
-    const span=node("span",null,z.full);
-    span.style.setProperty("--zone",z.color);span.prepend(node("i"));
-    by("zones").append(span);
-  }
+  for(const dlg of [panel,catalog]) dlg.querySelector("[data-close]").addEventListener("click",()=>dlg.close());
+  for(const canvas of document.querySelectorAll("[data-icon]")) pixel(canvas.getContext("2d"),canvas.dataset.icon,4,4,2,"#ff90b1");
+  const drawStreet=Arcade.paintStreet(by("street"));
+  drawStreet(0);
   titleArt(by("title-art"));
   renderCatalog();updateWallet();setSound();setCrt();
   function frame(now) {
@@ -377,10 +462,10 @@
     if(session?.engine) {
       if(!session.done) session.engine.update?.(dt,now/1000);
       session.engine.draw(ctx,now/1000);
-    } else {
-      if(!panel.open) hall.step(dt,keys);
+    } else if(document.body.dataset.view==="hall") {
+      if(!panel.open&&!catalog.open) hall.step(dt,keys);
       if(now-hallFrame>=30) {hall.draw(now/1000);hallFrame=now;}
-    }
+    } else drawStreet(now/1000);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

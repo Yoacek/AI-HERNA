@@ -291,6 +291,16 @@
     art.width=720; art.height=440;
     floor(art.getContext("2d"));
     const p = {x:360,y:226,dir:"down",walk:0,moving:false};
+    let cameraX=0,cameraY=0;
+    function resize() {
+      const {width,height}=canvas.getBoundingClientRect();
+      if(!width||!height)return;
+      const scale=Math.min(Math.max(width/720,height/440),height/260,width/200);
+      canvas.width=Math.round(width/scale);
+      canvas.height=Math.round(height/scale);
+      ctx.imageSmoothingEnabled=false;
+    }
+    new ResizeObserver(resize).observe(canvas);
     const blockers = [...games.map(g=>({...g,...size(g)})),...walls,exchange];
     let near = null;
     let foot = 0;
@@ -323,15 +333,20 @@
       onNear(near,region>=0?zones[region]:null);
     }
     function draw(time) {
+      cameraX=canvas.width>=720?Math.round((720-canvas.width)/2):Math.round(clamp(p.x-canvas.width/2,0,720-canvas.width));
+      cameraY=canvas.height>=440?Math.round((440-canvas.height)/2):Math.round(clamp(p.y-canvas.height/2,0,440-canvas.height));
+      ctx.save();
+      ctx.translate(-cameraX,-cameraY);
       ctx.drawImage(art,0,0);
       for(const game of games) cabinet(ctx,game,time,game===near);
       avatar(ctx,p);
       if(near) prompt(ctx,near,time);
+      ctx.restore();
     }
     return {
       step,draw,
       near:()=>near,
-      hit(x,y) { return [...games,exchange].find(g => {
+      hit(x,y) { x+=cameraX;y+=cameraY;return [...games,exchange].find(g => {
         const {w,h}=g.w?g:size(g);
         return x>=g.x-2&&x<=g.x+w+2&&y>=g.y-2&&y<=g.y+h+2;
       }); },

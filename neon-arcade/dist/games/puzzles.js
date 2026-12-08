@@ -123,7 +123,11 @@
         label(ctx,"FRUIT MERGE",320,25,20,"#ffb28e","center");
         rect(ctx,L-7,TOP-10,R-L+14,337,"#232d44");
         rect(ctx,L,TOP-9,R-L,FLOOR-TOP+9,"#15273b");
-        for(let j=TOP;j<FLOOR;j+=13)rect(ctx,L,j,R-L,1,"#5da6a819");
+        for(const side of [L+5,R-12]){
+            rect(ctx,side,TOP+8,5,FLOOR-TOP-12,"#bedcd721");
+            for(let y=TOP+19;y<FLOOR-5;y+=21)rect(ctx,side,y,8,2,"#acd8d18c");
+          }
+          for(let j=TOP;j<FLOOR;j+=13)rect(ctx,L,j,R-L,1,"#5da6a819");
         rect(ctx,L-5,TOP-10,3,333,"#7abfc8");
         rect(ctx,R+2,TOP-10,3,333,"#7abfc8");
         rect(ctx,L-7,FLOOR,R-L+14,6,"#86c7cb");
@@ -245,7 +249,10 @@
         background(ctx,"#17121f");
         label(ctx,"HLEDÁNÍ MIN",320,27,18,"#ddd1ed","center");
         bevel(ctx,L-13,52,N*S+26,N*S+78);
-        bevel(ctx,L-5,barY-5,N*S+10,46,"#aaa4b5",false);
+        for(const x of [L-8,L+N*S+7])for(const y of [57,U+N*S+5]){
+            circ(ctx,x,y,3,"#6b6675");rect(ctx,x-1,y-1,3,1,"#e0d9df");
+          }
+          bevel(ctx,L-5,barY-5,N*S+10,46,"#aaa4b5",false);
         led(ctx,mines-grid.filter(c=>c.state===2).length,L+9,barY+1);
         led(ctx,Math.floor(time),L+N*S-70,barY+1);
         bevel(ctx,300,barY-1,40,39);

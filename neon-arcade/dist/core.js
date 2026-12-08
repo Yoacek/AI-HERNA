@@ -66,6 +66,17 @@ window.Arcade = (() => {
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
+  function scenery(paint) {
+    const canvas=document.createElement("canvas");
+    canvas.width=640;canvas.height=480;
+    paint(canvas.getContext("2d"));
+    return canvas;
+  }
+  function stamp(ctx,rows,x,y,scale,inks) {
+    rows.forEach((row,j)=>{
+      for(let i=0;i<row.length;i++) if(inks[row[i]])rect(ctx,x+i*scale,y+j*scale,scale,scale,inks[row[i]]);
+    });
+  }
   function pixel(ctx, id, x, y, scale, color) {
     const rows = sprites[id] || sprites.invaders;
     rows.forEach((row, yy) => [...row].forEach((v, xx) => {
@@ -84,30 +95,6 @@ window.Arcade = (() => {
     for (let y = 16; y < 480; y += 24) {
       for (let x = 16; x < 640; x += 24) rect(ctx, x, y, 1, 1, "#ffffff12");
     }
-  }
-  const glyphs = {
-    N:["11001","11001","10101","10101","10011","10011","10001"],
-    E:["11111","10000","10000","11110","10000","10000","11111"],
-    O:["01110","11011","10001","10001","10001","11011","01110"],
-    A:["01110","11011","10001","11111","10001","10001","10001"],
-    R:["11110","10011","10001","11110","10100","10010","10001"],
-    C:["01111","11000","10000","10000","10000","11000","01111"],
-    D:["11110","10011","10001","10001","10001","10011","11110"],
-  };
-  function titleArt(canvas) {
-    canvas.width = 191;
-    canvas.height = 25;
-    const ctx = canvas.getContext("2d");
-    ["#6847a6", "#cf559f", "#fff1ff"].forEach((color, layer) => {
-      let x = 0;
-      for (const char of "NEON ARCADE") {
-        const glyph = glyphs[char];
-        if (glyph) glyph.forEach((row, y) => [...row].forEach((v, i) => {
-          if (v === "1") rect(ctx, x + i * 3 + 2 - layer, y * 3 + (2 - layer) * 2, 3, 3, color);
-        }));
-        x += char === " " ? 10 : 18;
-      }
-    });
   }
   const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
   const random = (min, max) => min + Math.random() * (max - min);
@@ -168,5 +155,5 @@ window.Arcade = (() => {
       for (const note of score[event] || []) this.tone(...note);
     }
   }
-  return { games, zones, engines: {}, rect, line, circ, pixel, label, background, titleArt, clamp, random, pick, randInt, shuffle, Sound, Particles };
+  return { games, zones, engines: {}, rect, line, circ, pixel, scenery, stamp, label, background, clamp, random, pick, randInt, shuffle, Sound, Particles };
 })();
