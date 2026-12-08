@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100e17">
+  <meta name="description" content="Prozkoumej pixelartovou hernu se 17 retro automaty a čtyřmi zónami.">
+  <title>Neon Arcade</title>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="arcade.css">
+  <script defer src="core.js"></script>
+  <script defer src="hall.js"></script>
+  <script defer src="games/classics.js"></script>
+  <script defer src="games/puzzles.js"></script>
+  <script defer src="games/sports.js"></script>
+  <script defer src="games/casino.js"></script>
+  <script defer src="arcade.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <div class="wordmark">
+        <span class="brand-icon"><canvas data-icon="invaders" width="24" height="24" aria-hidden="true"></canvas></span>
+        <span>NEON<span class="brand-accent">.</span>ARCADE</span>
+      </div>
+      <div class="wallet" aria-label="Stav hráče">
+        <div class="stat"><span class="coin" aria-hidden="true">◈</span><span class="stat-label">ŽETONY</span><strong id="tokens">50</strong></div>
+        <div class="stat"><span class="trophy" aria-hidden="true">★</span><span class="stat-label">SKÓRE</span><strong id="total-score">0</strong></div>
+        <button id="sound" class="sound-button" type="button" aria-pressed="true" aria-label="Zvuk zapnutý"><span id="sound-indicator" aria-hidden="true">◖))</span><span>Zvuk</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <div>
+        <p class="eyebrow"><span></span> RETRO CRT HERNA</p>
+        <h1>Neon Arcade<canvas id="title-art" width="258" height="24" aria-hidden="true"></canvas></h1>
+        <p class="subtitle">Projdi se hernou, vyber automat a překonej svůj rekord.</p>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section class="monitor" aria-labelledby="room-heading">
+        <div class="monitor-bar">
+          <h2 id="room-heading"><span class="room-dot" aria-hidden="true"></span> HERNÍ SÁL</h2>
+          <div class="monitor-tools"><button id="crt" aria-pressed="true" type="button" aria-label="CRT efekt zapnutý">CRT <i></i></button><button id="help" type="button" aria-label="Zobrazit ovládání">?</button></div>
+        </div>
+        <div class="screen crt" id="hall-screen">
+          <canvas id="hall" width="720" height="440" tabindex="0" aria-label="Mapa herny. Choď klávesami WASD nebo šipkami, automat spustíš klávesou E nebo mezerníkem."></canvas>
+          <div class="map-location"><i></i><span id="location">HLAVNÍ CHODBA</span></div>
+          <div class="touch-controls" aria-label="Dotykové ovládání">
+            <div class="dpad">
+              <button data-control="ArrowUp" aria-label="Nahoru">▲</button>
+              <button data-control="ArrowLeft" aria-label="Vlevo">◀</button>
+              <button data-control="ArrowDown" aria-label="Dolů">▼</button>
+              <button data-control="ArrowRight" aria-label="Vpravo">▶</button>
+            </div>
+            <button type="button" id="touch-action" class="touch-action" aria-label="Interakce">E</button>
+          </div>
+        </div>
+        <div class="monitor-footer">
+          <div class="control"><span class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Pohyb</span></div>
+          <div class="control"><span class="key-group"><kbd>E</kbd></span><span>Hrát</span></div>
+          <div class="control"><span class="key-group"><kbd>ESC</kbd></span><span>Zpět</span></div>
+          <button type="button" id="exchange" class="exchange"><span aria-hidden="true">◈</span> Směnárna</button>
+        </div>
+      </section>
+
+      <aside class="catalog" aria-labelledby="catalog-heading">
+        <div class="catalog-heading">
+          <div><h2 id="catalog-heading">Automaty</h2><p id="catalog-count">17 automatů ve 4 zónách</p></div>
+          <button class="icon-button" id="records" type="button" aria-label="Moje rekordy" title="Moje rekordy">★</button>
+        </div>
+        <div id="filters" class="filters" aria-label="Filtrovat automaty"></div>
+        <div id="machine-list" class="machine-list"></div>
+      </aside>
+    </div>
+    <footer class="zone-footer" id="zones" aria-label="Zóny herny"></footer>
+  </main>
+
+  <dialog id="panel" class="dialog" aria-labelledby="panel-caption">
+    <div class="dialog-bar">
+      <span class="dialog-caption"><i></i><span id="panel-caption">NEON ARCADE</span></span>
+      <button type="button" class="close-button" data-close aria-label="Zpět do herny">×</button>
+    </div>
+    <div id="panel-body"></div>
+  </dialog>
+  <dialog id="play" class="play-dialog" aria-label="Obrazovka automatu">
+    <div class="dialog-bar game-bar">
+      <div><span class="room-dot"></span><strong id="game-title"></strong></div>
+      <div class="game-tools">
+        <button id="game-sound" class="sound-button" type="button" aria-pressed="true" aria-label="Zvuk zapnutý"><span id="game-sound-indicator" aria-hidden="true">◖))</span></button>
+        <button class="back-button" type="button" id="back-game"><kbd>ESC</kbd> Zpět do herny</button>
+      </div>
+    </div>
+    <div class="game-screen crt" id="game-screen">
+      <canvas id="game" width="640" height="480" tabindex="0"></canvas>
+      <div id="game-overlay" class="game-overlay" hidden></div>
+    </div>
+    <div class="game-status" id="game-status" aria-live="polite"></div>
+    <div class="game-actions" id="game-actions"></div>
+    <div class="game-hint" id="game-hint"></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
